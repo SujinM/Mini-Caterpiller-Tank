@@ -26,7 +26,7 @@ void setup() {
   // Run the initial self-test movement
   runSelfTest();
 
-  Serial.println("Drive: 'w'=Forward | 's'=Backward | 'a'=Left | 'd'=Right | ' '=Stop");
+  Serial.println("Drive: 'w'=Forward | 's'=Backward | 'a'=Left | 'd'=Right | 'x'=Stop");
   Serial.println("Faces: '1'=Happy | '2'=Anime | '3'=Grin | '4'=Wink | '5'=Hearts | 'm'=Anim");
   Serial.println("--------------------------------------------");
 }
