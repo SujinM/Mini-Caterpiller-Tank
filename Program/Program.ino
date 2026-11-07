@@ -1,14 +1,15 @@
 /*
  * Keyestudio Mini Caterpillar Tank Robot v3.0 (KS0555)
- * Main Control Program
+ * Main Control Program with Bluetooth & 8x16 Facial Matrix
  */
 
 #include "MotorControl.h"
 #include "MatrixDisplay.h"
+#include "RobotBluetooth.h"
 
 void setup() {
-  // Initialize Serial Monitor
-  Serial.begin(9600);
+  // Initialize Bluetooth & Serial interface (9600 baud)
+  bluetoothInit(9600);
 
   // Initialize motor hardware pins
   motorInit();
@@ -19,29 +20,35 @@ void setup() {
   // Display default smiling face on startup
   matrixDisplay(smile_happy);
 
-  Serial.println("============================================");
-  Serial.println(" Keyestudio Mini Tank Robot v3.0 Started!   ");
-  Serial.println("============================================");
+  Serial.println(F("============================================"));
+  Serial.println(F(" Keyestudio Mini Tank Robot v3.0 Started!   "));
+  Serial.println(F("============================================"));
 
   // Run the initial self-test movement
   runSelfTest();
 
-  Serial.println("Drive: 'w'=Forward | 's'=Backward | 'a'=Left | 'd'=Right | 'x'=Stop");
-  Serial.println("Faces: '1'=Happy | '2'=Anime | '3'=Grin | '4'=Wink | '5'=Hearts | 'm'=Anim");
-  Serial.println("--------------------------------------------");
+  Serial.println(F("Bluetooth: Listening for ESP32 or App commands..."));
+  Serial.println(F("Drive: 'w'=Forward | 's'=Backward | 'a'=Left | 'd'=Right | ' '=Stop"));
+  Serial.println(F("Faces: '1'=Happy | '2'=Anime | '3'=Grin | '4'=Wink | '5'=Hearts | 'm'=Anim"));
+  Serial.println(F("--------------------------------------------"));
 }
 
 void loop() {
-  // Listen for commands from Serial Monitor or Bluetooth
-  if (Serial.available() > 0) {
-    char cmd = Serial.read();
+  // Process Bluetooth background watchdog & fail-safe auto-stop
+  bluetoothUpdate();
 
+  // Read incoming command from Bluetooth or Serial Monitor
+  char cmd = bluetoothReadCommand();
+
+  if (cmd != 0) {
     switch (cmd) {
       // Movement controls
       case 'w':
       case 'W':
       case 'F':
-        Serial.println("Command: FORWARD");
+        Serial.println(F("Command: FORWARD"));
+        bluetoothNotifyMoving(true);
+        bluetoothSend("[ACK] FWD\n");
         matrixDisplay(smile_anime);
         carFront();
         break;
@@ -49,72 +56,81 @@ void loop() {
       case 's':
       case 'S':
       case 'B':
-        Serial.println("Command: BACKWARD");
+        Serial.println(F("Command: BACKWARD"));
+        bluetoothNotifyMoving(true);
+        bluetoothSend("[ACK] REV\n");
         carBack();
         break;
 
       case 'a':
       case 'A':
       case 'L':
-        Serial.println("Command: TURN LEFT");
+        Serial.println(F("Command: TURN LEFT"));
+        bluetoothNotifyMoving(true);
+        bluetoothSend("[ACK] LFT\n");
         carLeft();
         break;
 
       case 'd':
       case 'D':
       case 'R':
-        Serial.println("Command: TURN RIGHT");
+        Serial.println(F("Command: TURN RIGHT"));
+        bluetoothNotifyMoving(true);
+        bluetoothSend("[ACK] RGT\n");
         carRight();
         break;
 
       case ' ':
       case 'x':
       case 'X':
-        Serial.println("Command: STOP");
+        Serial.println(F("Command: STOP"));
+        bluetoothNotifyMoving(false);
+        bluetoothSend("[ACK] STOP\n");
         matrixDisplay(smile_happy);
         carStop();
         break;
 
       // Facial expression controls
       case '1':
-        Serial.println("Face: Classic Happy Smile");
+        Serial.println(F("Face: Classic Happy Smile"));
+        bluetoothSend("[FACE] 1\n");
         matrixDisplay(smile_happy);
         break;
 
       case '2':
-        Serial.println("Face: Anime Cheerful Smile (^ _ ^)");
+        Serial.println(F("Face: Anime Cheerful Smile (^ _ ^)"));
+        bluetoothSend("[FACE] 2\n");
         matrixDisplay(smile_anime);
         break;
 
       case '3':
-        Serial.println("Face: Big Laughing Grin");
+        Serial.println(F("Face: Big Laughing Grin"));
+        bluetoothSend("[FACE] 3\n");
         matrixDisplay(smile_grin);
         break;
 
       case '4':
-        Serial.println("Face: Playful Wink");
+        Serial.println(F("Face: Playful Wink"));
+        bluetoothSend("[FACE] 4\n");
         matrixDisplay(smile_wink);
         break;
 
       case '5':
-        Serial.println("Face: Heart-Eyes Smile");
+        Serial.println(F("Face: Heart-Eyes Smile"));
+        bluetoothSend("[FACE] 5\n");
         matrixDisplay(smile_heart_eyes);
         break;
 
       case 'm':
       case 'M':
-        Serial.println("Face: Smile Animation Sequence");
+        Serial.println(F("Face: Smile Animation Sequence"));
+        bluetoothSend("[FACE] ANIM\n");
         matrixPlaySmileAnimation(800);
         matrixDisplay(smile_happy);
         break;
 
-      case '\r':
-      case '\n':
-        // Ignore newline characters
-        break;
-
       default:
-        Serial.print("Unknown key: ");
+        Serial.print(F("Unknown key: "));
         Serial.println(cmd);
         break;
     }

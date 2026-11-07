@@ -150,7 +150,9 @@ Mini Caterpiller Tank/
 │   ├── MotorControl.h             # Motor driver pin definitions & speed prototypes
 │   ├── MotorControl.cpp           # Motor direction, PWM, and self-test routines
 │   ├── MatrixDisplay.h            # 8x16 smiling face patterns & display API
-│   └── MatrixDisplay.cpp          # AiP1640 two-wire driver implementation
+│   ├── MatrixDisplay.cpp          # AiP1640 two-wire driver implementation
+│   ├── RobotBluetooth.h           # Bluetooth module driver, fail-safe & telemetry
+│   └── RobotBluetooth.cpp         # Hardware serial watchdog & packet parser
 │
 └── Display/ESP32_Project/         # PlatformIO ESP32-S3 Touch Display Firmware
     ├── platformio.ini             # Hardware specs, PSRAM (OPI), libraries & flags
@@ -159,8 +161,10 @@ Mini Caterpiller Tank/
     │   └── colors.h               # Color palette definitions
     └── src/
         ├── main.cpp               # ESP32 application lifecycle & rendering loop
-        ├── bsp/                   # Board Support Packages (Display, Touch, IMU, WiFi)
-        └── ui/                    # LVGL & UI Dashboard components
+        ├── bsp/                   # Board Support Packages (Display, Touch, IMU, WiFi, BLE Robot)
+        │   ├── bsp_ble_robot.h    # BLE Central controller for wireless robot commands
+        │   └── bsp_ble_robot.cpp  # BLE client scanning, service discovery & UART TX
+        └── ui/                    # LVGL 4-Deck UI Engine (SYS | TANK | AI | CTRL)
 ```
 
 ---
