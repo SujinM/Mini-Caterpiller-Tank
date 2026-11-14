@@ -3,10 +3,10 @@
  * Main Control Program with Bluetooth & 8x16 Facial Matrix
  */
 
-#include "MotorControl.h"
-#include "MatrixDisplay.h"
-#include "RobotBluetooth.h"
-#include "UltrasonicServo.h"
+#include "src/motor/MotorControl.h"
+#include "src/display/MatrixDisplay.h"
+#include "src/comms/RobotBluetooth.h"
+#include "src/sensors/UltrasonicServo.h"
 
 void setup() {
   // Initialize Bluetooth & Serial interface (9600 baud)

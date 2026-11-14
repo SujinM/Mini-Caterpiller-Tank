@@ -1,6 +1,6 @@
 #include "RobotBluetooth.h"
-#include "MotorControl.h"
-#include "MatrixDisplay.h"
+#include "../motor/MotorControl.h"
+#include "../display/MatrixDisplay.h"
 
 static RobotBTState _btState = ROBOT_BT_DISCONNECTED;
 static uint32_t _lastPacketTime = 0;
