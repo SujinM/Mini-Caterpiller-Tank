@@ -43,9 +43,33 @@ void setup() {
 }
 
 static unsigned long lastSonarMs = 0;
+static unsigned long lastBatteryMs = 0;
 static uint16_t lastSentDistCm = 0;
+static int8_t lastSentBatPct = -1;
 static char currentMoveCmd = ' ';
 static uint8_t currentSpeed = 200;
+
+// Battery voltage sensing on analog pin A0 (adjust divider & min/max for your pack)
+#define BATTERY_PIN       A0
+#define BAT_DIVIDER_RATIO 2.0f   // e.g. 10k + 10k voltage divider (x2)
+#define BAT_VOLT_MIN      6.0f   // 0% (2S LiPo / 6xAA depleted)
+#define BAT_VOLT_MAX      8.4f   // 100% (2S LiPo full)
+
+static uint8_t readBatteryPercent() {
+  int raw = analogRead(BATTERY_PIN);
+  float vPin = (raw / 1023.0f) * 5.0f;
+  float vBat = vPin * BAT_DIVIDER_RATIO;
+  float pct = ((vBat - BAT_VOLT_MIN) / (BAT_VOLT_MAX - BAT_VOLT_MIN)) * 100.0f;
+  if (pct < 0.0f) pct = 0.0f;
+  if (pct > 100.0f) pct = 100.0f;
+  return (uint8_t)(pct + 0.5f);
+}
+
+static void sendBatteryTelemetry(uint8_t pct) {
+  char buf[20];
+  snprintf(buf, sizeof(buf), "[BAT] %u\n", pct);
+  bluetoothSend(buf);
+}
 
 static void applyCurrentMotion() {
   switch (currentMoveCmd) {
@@ -89,8 +113,27 @@ void loop() {
     }
   }
 
-  // Read incoming command from Bluetooth or Serial Monitor
-  char cmd = bluetoothReadCommand();
+  // Periodically read battery voltage (every 5000 ms) and send [BAT] <percent>
+  if (now - lastBatteryMs >= 5000) {
+    lastBatteryMs = now;
+    uint8_t batPct = readBatteryPercent();
+    if ((int8_t)batPct != lastSentBatPct) {
+      lastSentBatPct = (int8_t)batPct;
+      sendBatteryTelemetry(batPct);
+    }
+  }
+
+  // Read incoming proportional track packet (L:<pwm>,R:<pwm>) or single-char command
+  char cmd = 0;
+  int16_t leftPwm = 0;
+  int16_t rightPwm = 0;
+  if (bluetoothReadPacket(cmd, leftPwm, rightPwm)) {
+    bool moving = (leftPwm != 0 || rightPwm != 0);
+    bluetoothNotifyMoving(moving);
+    currentMoveCmd = moving ? 'p' : ' ';
+    setTrackPWM(leftPwm, rightPwm);
+    return;
+  }
 
   if (cmd != 0) {
     switch (cmd) {

@@ -23,6 +23,10 @@ void bluetoothUpdate();
 // Read next incoming command from Bluetooth (returns 0 if no command available)
 char bluetoothReadCommand();
 
+// Poll Bluetooth for either a proportional track packet (L:<pwm>,R:<pwm>\n) or a single-char command.
+// Returns true if a proportional track packet was parsed; otherwise sets singleCmd (0 if none).
+bool bluetoothReadPacket(char &singleCmd, int16_t &leftPwm, int16_t &rightPwm);
+
 // Send an acknowledgment / telemetry string back over Bluetooth
 void bluetoothSend(const char *message);
 

@@ -18,6 +18,25 @@ void setSpeed(uint8_t leftSpeed, uint8_t rightSpeed) {
   speed_R = rightSpeed;
 }
 
+static void applySingleTrack(uint8_t ctrlPin, uint8_t pwmPin, int16_t pwm) {
+  int16_t clamped = constrain(pwm, -255, 255);
+  if (clamped > 0) {
+    digitalWrite(ctrlPin, HIGH);
+    analogWrite(pwmPin, 255 - clamped);
+  } else if (clamped < 0) {
+    digitalWrite(ctrlPin, LOW);
+    analogWrite(pwmPin, -clamped);
+  } else {
+    digitalWrite(ctrlPin, LOW);
+    analogWrite(pwmPin, 0);
+  }
+}
+
+void setTrackPWM(int16_t leftPwm, int16_t rightPwm) {
+  applySingleTrack(ML_Ctrl, ML_PWM, leftPwm);
+  applySingleTrack(MR_Ctrl, MR_PWM, rightPwm);
+}
+
 void carFront() {
   digitalWrite(MR_Ctrl, HIGH);
   analogWrite(MR_PWM, 255 - speed_R);

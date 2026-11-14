@@ -12,6 +12,7 @@
 // Function prototypes
 void motorInit();
 void setSpeed(uint8_t leftSpeed, uint8_t rightSpeed);
+void setTrackPWM(int16_t leftPwm, int16_t rightPwm);
 void carFront();
 void carBack();
 void carLeft();
