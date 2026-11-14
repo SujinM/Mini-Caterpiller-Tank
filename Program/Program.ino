@@ -36,6 +36,7 @@ void setup() {
 
   Serial.println(F("Bluetooth: Listening for ESP32 or App commands..."));
   Serial.println(F("Drive: 'w'=Forward | 's'=Backward | 'a'=Left | 'd'=Right | ' '=Stop"));
+  Serial.println(F("Speed: '6'=Slow | '7'=Med | '8'=Norm | '9'=Fast | '+'=Faster | '-'=Slower"));
   Serial.println(F("Sonar: 'u'=Radar Scan | 'q'=Look Left | 'c'=Center | 'e'=Look Right"));
   Serial.println(F("Faces: '1'=Happy | '2'=Anime | '3'=Grin | '4'=Wink | '5'=Hearts | 'm'=Anim"));
   Serial.println(F("--------------------------------------------"));
@@ -43,6 +44,29 @@ void setup() {
 
 static unsigned long lastSonarMs = 0;
 static uint16_t lastSentDistCm = 0;
+static char currentMoveCmd = ' ';
+static uint8_t currentSpeed = 200;
+
+static void applyCurrentMotion() {
+  switch (currentMoveCmd) {
+    case 'w': carFront(); break;
+    case 's': carBack();  break;
+    case 'a': carLeft();  break;
+    case 'd': carRight(); break;
+    default:  carStop();  break;
+  }
+}
+
+static void updateSpeed(uint8_t newSpeed) {
+  currentSpeed = newSpeed;
+  setSpeed(currentSpeed, currentSpeed);
+  if (currentMoveCmd != ' ') {
+    applyCurrentMotion();
+  }
+  char buf[20];
+  snprintf(buf, sizeof(buf), "[SPD] %u\n", currentSpeed);
+  bluetoothSend(buf);
+}
 
 static void sendDistanceTelemetry(uint16_t distCm) {
   char buf[24];
@@ -78,6 +102,7 @@ void loop() {
         bluetoothNotifyMoving(true);
         bluetoothSend("[ACK] FWD\n");
         matrixDisplay(smile_anime);
+        currentMoveCmd = 'w';
         carFront();
         break;
 
@@ -87,6 +112,7 @@ void loop() {
         Serial.println(F("Command: BACKWARD"));
         bluetoothNotifyMoving(true);
         bluetoothSend("[ACK] REV\n");
+        currentMoveCmd = 's';
         carBack();
         break;
 
@@ -96,6 +122,7 @@ void loop() {
         Serial.println(F("Command: TURN LEFT"));
         bluetoothNotifyMoving(true);
         bluetoothSend("[ACK] LFT\n");
+        currentMoveCmd = 'a';
         carLeft();
         break;
 
@@ -105,6 +132,7 @@ void loop() {
         Serial.println(F("Command: TURN RIGHT"));
         bluetoothNotifyMoving(true);
         bluetoothSend("[ACK] RGT\n");
+        currentMoveCmd = 'd';
         carRight();
         break;
 
@@ -115,7 +143,20 @@ void loop() {
         bluetoothNotifyMoving(false);
         bluetoothSend("[ACK] STOP\n");
         matrixDisplay(smile_happy);
+        currentMoveCmd = ' ';
         carStop();
+        break;
+
+      // Speed controls (PWM 80..255)
+      case '6': updateSpeed(110); break;
+      case '7': updateSpeed(160); break;
+      case '8': updateSpeed(200); break;
+      case '9': updateSpeed(255); break;
+      case '+':
+        updateSpeed((currentSpeed <= 230) ? (currentSpeed + 25) : 255);
+        break;
+      case '-':
+        updateSpeed((currentSpeed >= 105) ? (currentSpeed - 25) : 80);
         break;
 
       // Facial expression controls
