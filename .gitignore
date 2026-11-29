@@ -1,1 +1,26 @@
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Arduino / Wokwi / PlatformIO build artifacts
+build/
+**/build/
+.pio/
+**/.pio/
+*.hex
+*.elf
+*.bin
+*.eep
+*.lss
+*.map
+*.sym
+*.o
+*.d
+*.a
+
+# VS Code & IDE local state
+.vscode/
+**/.vscode/
+compile_commands.json
